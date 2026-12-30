@@ -1,0 +1,93 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#111111">
+<title>GoCut - Barber Panggilan</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f5f5f5;font-family:Arial,sans-serif;color:#171717}
+.app{max-width:480px;margin:auto;background:white;min-height:100vh;padding-bottom:30px}
+header{background:#111;color:white;padding:25px 20px 35px;border-radius:0 0 25px 25px}
+.logo{font-size:29px;font-weight:900;color:#e5bd70}
+.logo span{color:white}
+.tagline{font-size:12px;color:#bbb;margin-top:5px}
+.hero{margin-top:28px}
+.hero h1{font-size:30px;line-height:1.2;margin:8px 0}
+.hero p{font-size:13px;color:#ccc;line-height:1.6}
+main{padding:20px}
+h2{font-size:18px}
+.service{border:1px solid #eee;border-radius:15px;padding:16px;display:flex;align-items:center;gap:12px}
+.scissor{font-size:32px;background:#f8f1e4;padding:12px;border-radius:12px}
+.price{margin-left:auto;text-align:right;font-weight:bold}
+.price small{display:block;color:#888;font-weight:normal}
+.card{border:1px solid #eee;border-radius:16px;padding:17px;margin-top:20px}
+label{display:block;font-size:13px;font-weight:bold;margin:15px 0 7px}
+input,textarea{width:100%;padding:13px;border:1px solid #ddd;border-radius:10px;font-size:14px}
+.counter{display:flex;justify-content:space-between;align-items:center}
+.counter button{border:0;background:#eee;border-radius:9px;width:38px;height:38px;font-size:22px}
+.total{background:#f8f3e9;padding:15px;border-radius:12px;margin-top:20px;display:flex;justify-content:space-between;align-items:center}
+.total strong{font-size:20px}
+.submit{width:100%;padding:15px;border:0;background:#111;color:#e5bd70;border-radius:12px;font-weight:bold;margin-top:15px;font-size:15px}
+.note{font-size:11px;color:#888;line-height:1.5}
+</style>
+</head>
+<body>
+<div class="app">
+<header>
+<div class="logo">Go<span>Cut</span></div>
+<div class="tagline">BARBER PANGGILAN ONLINE</div>
+<div class="hero">
+<div style="color:#e5bd70;font-size:12px;font-weight:bold">PRAKTIS • NYAMAN • PROFESIONAL</div>
+<h1>Potong rambut,<br>barber datang.</h1>
+<p>Pesan capster profesional untuk datang langsung ke rumah Anda.</p>
+</div>
+</header>
+<main>
+<h2>Layanan GoCut</h2>
+<div class="service">
+<div class="scissor">✂️</div>
+<div>
+<strong>Potong rambut</strong>
+<div style="font-size:12px;color:#888;margin-top:5px">Dewasa dan anak-anak</div>
+</div>
+<div class="price">Rp30.000<small>per orang</small></div>
+</div>
+<div class="card">
+<h2>Pesan Barber Panggilan</h2>
+<label>Jumlah orang yang dicukur</label>
+<div class="counter">
+<button onclick="ubah(-1)">−</button>
+<strong id="jumlah">1 orang</strong>
+<button onclick="ubah(1)">+</button>
+</div>
+<label>Alamat lengkap pelanggan</label>
+<textarea id="alamat" rows="3" placeholder="Nama jalan, nomor rumah, RT/RW, kelurahan..."></textarea>
+<label>Patokan rumah</label>
+<input id="patokan" placeholder="Contoh: pagar hitam dekat musala">
+<div class="total">
+<span>Total harga</span>
+<strong id="total">Rp30.000</strong>
+</div>
+<button class="submit" onclick="pesan()">LANJUTKAN PESAN</button>
+<p class="note">Harga Rp30.000 per orang untuk semua umur. Pembayaran tunai langsung kepada capster.</p>
+</div>
+</main>
+</div>
+<script>
+let jumlah=1;
+function ubah(n){
+jumlah=Math.max(1,Math.min(20,jumlah+n));
+document.getElementById('jumlah').textContent=jumlah+' orang';
+document.getElementById('total').textContent='Rp'+(jumlah*30000).toLocaleString('id-ID');
+}
+function pesan(){
+const alamat=document.getElementById('alamat').value.trim();
+if(!alamat){alert('Silakan isi alamat lengkap terlebih dahulu.');return;}
+alert('Alamat sudah diisi. Sistem pemesanan online akan kita hubungkan pada tahap berikutnya.');
+}
+</script>
+</body>
+</html>
