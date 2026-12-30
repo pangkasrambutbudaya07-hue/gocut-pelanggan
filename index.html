@@ -97,10 +97,39 @@ jumlah=Math.max(1,Math.min(20,jumlah+n));
 document.getElementById('jumlah').textContent=jumlah+' orang';
 document.getElementById('total').textContent='Rp'+(jumlah*30000).toLocaleString('id-ID');
 }
-function pesan(){
-const alamat=document.getElementById('alamat').value.trim();
-if(!alamat){alert('Silakan isi alamat lengkap terlebih dahulu.');return;}
-alert('Alamat sudah diisi. Sistem pemesanan online akan kita hubungkan pada tahap berikutnya.');
+async function pesan(){
+  const nama = document.getElementById('namaPelanggan').value.trim();
+  const wa = document.getElementById('waPelanggan').value.trim();
+  const alamat = document.getElementById('alamat').value.trim();
+  const patokan = document.getElementById('patokan').value.trim();
+
+  if(!nama || !wa || !alamat){
+    alert('Nama, WhatsApp, dan alamat wajib diisi.');
+    return;
+  }
+
+  const {data, error} = await supabaseClient.rpc(
+    'gocut_customer_create_order',
+    {
+      p_customer_name: nama,
+      p_customer_phone: wa,
+      p_address: alamat,
+      p_people_count: jumlah,
+      p_notes: patokan
+    }
+  );
+
+  if(error){
+    alert('Pesanan gagal: ' + error.message);
+    return;
+  }
+
+  if(!data){
+    alert('Pesanan belum berhasil dibuat.');
+    return;
+  }
+
+  alert('Pesanan GoCut berhasil dibuat! Nomor pesanan: ' + data);
 }
 </script>
 </body>
