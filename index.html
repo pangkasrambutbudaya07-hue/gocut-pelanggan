@@ -78,6 +78,14 @@ input,textarea{width:100%;padding:13px;border:1px solid #ddd;border-radius:10px;
 </div>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
+const SUPABASE_URL = 'https://jfiouyyyadpkvvdvnbgc.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_tIBdXI2mM8XOQfprBmTi2w_vI8taKEp';
+
+const supabaseClient = supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY
+);
+
 let jumlah=1;
 function ubah(n){
 jumlah=Math.max(1,Math.min(20,jumlah+n));
