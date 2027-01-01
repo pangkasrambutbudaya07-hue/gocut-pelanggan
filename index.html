@@ -1,4 +1,4 @@
-```html
+
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -260,4 +260,268 @@ async function pesan(){
   const alamat = document.getElementById('alamat').value.trim();
   const patokan = document.getElementById('patokan').value.trim();
 
-  const tombol = document.getElementById('t
+  const tombol = document.getElementById('tombolPesan');
+  const status = document.getElementById('gpsStatus');
+
+  if(!nama || !wa || !alamat){
+    alert('Nama, WhatsApp, dan alamat wajib diisi.');
+    return;
+  }
+
+  sedangMemesan = true;
+  tombol.disabled = true;
+  tombol.textContent = 'MENGAMBIL LOKASI GPS...';
+
+  status.textContent = '📍 Sedang mengambil lokasi GPS pelanggan...';
+
+  try{
+
+    const lokasi = await ambilLokasiGPS();
+
+    status.textContent = '📍 GPS berhasil diperoleh. Mengirim pesanan...';
+
+    tombol.textContent = 'MENGIRIM PESANAN...';
+
+    const catatan = patokan
+      ? 'Patokan rumah: ' + patokan
+      : '';
+
+    const {data, error} = await supabaseClient.rpc(
+      'gocut_customer_create_order',
+      {
+        p_customer_name: nama,
+        p_customer_phone: wa,
+        p_address: alamat,
+        p_people_count: jumlah,
+        p_notes: catatan,
+        p_latitude: lokasi.latitude,
+        p_longitude: lokasi.longitude
+      }
+    );
+
+    if(error){
+      throw new Error(error.message);
+    }
+
+    if(!data){
+      throw new Error('Pesanan belum berhasil dibuat.');
+    }
+
+    orderAktif = {
+      id: data,
+      phone: wa
+    };
+
+    simpanPesananLokal();
+    tampilkanPelacakan();
+
+    status.textContent = '✅ Lokasi GPS dan pesanan berhasil dikirim.';
+
+    alert(
+      'Pesanan GoCut berhasil dibuat!\n\n' +
+      'Nomor pesanan: ' + data + '\n' +
+      'Jumlah orang: ' + jumlah + '\n' +
+      'Total: ' + rupiah(jumlah * 30000) + '\n\n' +
+      'Silakan tunggu mitra menerima pesanan Anda.'
+    );
+
+    mulaiPelacakan();
+    await periksaStatus();
+
+  }catch(error){
+
+    status.textContent = '⚠️ ' + error.message;
+
+    alert('Pesanan gagal: ' + error.message);
+
+    tombol.disabled = false;
+    tombol.textContent = 'LANJUTKAN PESAN';
+
+  }finally{
+
+    sedangMemesan = false;
+
+  }
+}
+
+function formatWhatsApp(nomor){
+  let angka = String(nomor || '').replace(/\D/g,'');
+
+  if(angka.startsWith('0')){
+    angka = '62' + angka.substring(1);
+  }else if(angka.startsWith('8')){
+    angka = '62' + angka;
+  }
+
+  return angka;
+}
+
+function namaStatus(status){
+  const daftar = {
+    pending: 'Menunggu mitra menerima pesanan',
+    accepted: 'Mitra sudah menerima pesanan',
+    on_the_way: 'Mitra sedang menuju lokasi Anda',
+    arrived: 'Mitra sudah tiba di lokasi',
+    in_progress: 'Layanan potong rambut sedang berlangsung',
+    completed: 'Pesanan telah selesai',
+    cancelled: 'Pesanan dibatalkan'
+  };
+
+  return daftar[status] || status || 'Status belum diketahui';
+}
+
+async function periksaStatus(){
+
+  if(!orderAktif || sedangMemeriksa) return;
+
+  sedangMemeriksa = true;
+
+  const tombol = document.getElementById('tombolPeriksa');
+  const statusEl = document.getElementById('statusPesanan');
+  const judul = document.getElementById('judulStatus');
+  const infoMitra = document.getElementById('informasiMitra');
+
+  tombol.disabled = true;
+  tombol.textContent = 'MEMERIKSA...';
+
+  try{
+
+    const {data, error} = await supabaseClient.rpc(
+      'gocut_customer_order_status',
+      {
+        p_order_id: orderAktif.id,
+        p_customer_phone: orderAktif.phone
+      }
+    );
+
+    if(error){
+      throw error;
+    }
+
+    if(!data || data.length === 0){
+      throw new Error('Data pesanan tidak ditemukan. Periksa nomor pesanan dan WhatsApp.');
+    }
+
+    const pesanan = data[0];
+    const status = pesanan.order_status;
+
+    judul.textContent = namaStatus(status);
+    statusEl.textContent = namaStatus(status);
+
+    document.getElementById('waktuPembaruan').textContent =
+      'Terakhir diperbarui: ' + new Date().toLocaleTimeString('id-ID');
+
+    if(pesanan.partner_name && pesanan.partner_phone){
+
+      infoMitra.classList.remove('hidden');
+
+      document.getElementById('namaMitra').textContent =
+        pesanan.partner_name;
+
+      document.getElementById('waMitra').textContent =
+        pesanan.partner_phone;
+
+      const nomorWA = formatWhatsApp(pesanan.partner_phone);
+
+      document.getElementById('tombolWhatsApp').href =
+        'https://wa.me/' + nomorWA;
+
+    }else{
+
+      infoMitra.classList.add('hidden');
+
+    }
+
+    if(status === 'completed' || status === 'cancelled'){
+
+      hentikanPelacakan();
+
+      localStorage.removeItem('gocut_pesanan_terakhir');
+
+      orderAktif = null;
+
+      document.getElementById('tombolPesan').disabled = false;
+      document.getElementById('tombolPesan').textContent = 'PESAN BARU';
+
+      document.getElementById('gpsStatus').textContent =
+        status === 'completed'
+          ? '✅ Pesanan selesai. Anda sekarang bisa membuat pesanan baru.'
+          : 'Pesanan dibatalkan. Anda sekarang bisa membuat pesanan baru.';
+
+      tombol.textContent = 'PESANAN SUDAH SELESAI';
+
+    }
+
+  }catch(error){
+
+    statusEl.textContent =
+      'Belum dapat memperbarui status. ' + (error.message || error);
+
+  }finally{
+
+    sedangMemeriksa = false;
+
+    if(orderAktif){
+      tombol.disabled = false;
+      tombol.textContent = 'PERIKSA STATUS SEKARANG';
+    }else{
+      tombol.disabled = true;
+    }
+
+  }
+}
+
+function mulaiPelacakan(){
+
+  hentikanPelacakan();
+
+  periksaStatus();
+
+  timerPelacakan = setInterval(() => {
+    periksaStatus();
+  }, 5000);
+
+}
+
+function hentikanPelacakan(){
+
+  if(timerPelacakan){
+    clearInterval(timerPelacakan);
+    timerPelacakan = null;
+  }
+
+}
+
+function pulihkanPesanan(){
+
+  try{
+
+    const tersimpan = localStorage.getItem('gocut_pesanan_terakhir');
+
+    if(!tersimpan) return;
+
+    const data = JSON.parse(tersimpan);
+
+    if(!data || !data.id || !data.phone) return;
+
+    orderAktif = data;
+
+    tampilkanPelacakan();
+    mulaiPelacakan();
+
+  }catch(error){
+
+    console.warn('Data pesanan sebelumnya tidak dapat dipulihkan.',error);
+
+    localStorage.removeItem('gocut_pesanan_terakhir');
+
+  }
+
+}
+
+pulihkanPesanan();
+
+</script>
+
+</body>
+</html>
